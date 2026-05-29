@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GPAT Pharmacology Adaptive Quiz Portal</title>
+    <style>
+        :root {
+            --primary: #0284c7;
+            --primary-dark: #0369a1;
+            --secondary: #0d9488;
+            --bg: #f0fdfa;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+            --text-light: #64748b;
+            --correct: #16a34a;
+            --wrong: #dc2626;
+            --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #e0f2fe 0%, #f0fdfa 100%);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .quiz-container {
+            background: var(--card-bg);
+            border-radius: 20px;
+            box-shadow: var(--shadow);
+            width: 100%;
+            max-width: 650px;
+            padding: 30px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .quiz-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 6px;
+            background: linear-gradient(to right, var(--primary), var(--secondary));
+        }
+
+        h1 {
+            font-size: 1.6rem;
+            text-align: center;
+            color: var(--primary-dark);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .medical-icon {
+            font-size: 2rem;
+        }
+
+        /* Setup Screen */
+        .screen {
+            display: none;
+        }
+
+        .screen.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .input-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--text);
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid #cbd5e1;
+            border-radius: 10px;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--primary);
+        }
+
+        .instructions {
+            background-color: #f8fafc;
+            border-left: 4px solid var(--secondary);
+            padding: 15px;
+            border-radius: 0 10px 10px 0;
+            margin-bottom: 25px;
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        .instructions ul {
+            margin-left: 20px;
+            margin-top: 5px;
+        }
+
+        button {
+            width: 100%;
+            background: linear-gradient(to right, var(--primary), var(--secondary));
+            color: white;
+            border: none;
+            padding: 15px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: opacity 0.2s, transform 0.1s;
+        }
+
+        button:hover {
+            opacity: 0.95;
+        }
+
+        button:active {
+            transform: scale(0.99);
+        }
+
+        /* Quiz HUD */
+        .quiz-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .timer {
+            background: #ffe4e6;
+            color: #b91c1c;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .progress {
+            font-weight: 600;
+            color: var(--text-light);
+            font-size: 0.95rem;
+        }
+
+        /* Question & Options */
+        .question-text {
+            font-size: 1.15rem;
+            font-weight: 600;
+            line-height: 1.5;
+            margin-bottom: 20px;
+        }
+
+        .options-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+
+        .option-item {
+            background: #f8fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 14px 20px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+        }
+
+        .option-item:hover {
+            border-color: var(--primary);
+            background: #f0f9ff;
+        }
+
+        .option-item.selected {
+            border-color: var(--primary);
+            background: #e0f2fe;
+        }
+
+        /* Results Screen & Feedback */
+        .feedback-pop {
+            text-align: center;
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 15px;
+            min-height: 30px;
+        }
+
+        .feedback-pop.right { color: var(--correct); }
+        .feedback-pop.wrong { color: var(--wrong); }
+
+        .review-section {
+            margin-top: 25px;
+            max-height: 350px;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        .review-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            font-size: 0.95rem;
+        }
+
+        .review-card h4 {
+            margin-bottom: 8px;
+            color: var(--text);
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+        }
+
+        .status-badge.correct { background: #dcfce7; color: #15803d; }
+        .status-badge.wrong { background: #fee2e2; color: #b91c1c; }
+
+        .explanation {
+            margin-top: 8px;
+            background: #f1f5f9;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            color: #475569;
+            border-left: 3px solid var(--primary);
+        }
+
+        /* Scorecard Design */
+        .scorecard {
+            border: 2px dashed #cbd5e1;
+            padding: 20px;
+            border-radius: 12px;
+            background: #fafafa;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .score-big {
+            font-size: 3rem;
+            font-weight: 800;
+            color: var(--primary-dark);
+            margin: 10px 0;
+        }
+
+        .meta-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            text-align: left;
+            margin-top: 15px;
+            font-size: 0.9rem;
+            border-top: 1px solid #e2e8f0;
+            padding-top: 15px;
+        }
+
+        /* Responsive Settings */
+        @media (max-width: 480px) {
+            .quiz-container { padding: 20px; }
+            h1 { font-size: 1.3rem; }
+            .question-text { font-size: 1.05rem; }
+            .meta-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="quiz-container">
+        <h1><span class="medical-icon">🧬</span> GPAT Pharmacology Portal</h1>
+
+        <div id="screen-start" class="screen active">
+            <div class="input-group">
+                <label for="student-name">Enter Student Full Name:</label>
+                <input type="text" id="student-name" placeholder="Type your name here..." autocomplete="off">
+            </div>
+            
+            <div class="instructions">
+                <strong>💡 Examination Guidelines:</strong>
+                <ul>
+                    <li>Total Questions to attempt: 5 (Randomized Set)</li>
+                    <li>Time Limit: 05:00 Minutes</li>
+                    <li>Scoring System: <strong>+1</strong> for Correct, <strong>-1</strong> for Incorrect</li>
+                    <li>The system locks navigation; you cannot go back once a question is answered.</li>
+                </ul>
+            </div>
+            
+            <button id="btn-start" onclick="startQuiz()">Initialize & Start Quiz</button>
+        </div>
+
+        <div id="screen-quiz" class="screen">
+            <div class="quiz-header">
+                <div class="progress" id="progress-text">Question 1 of 5</div>
+                <div class="timer" id="timer-display">⏱️ 05:00</div>
+            </div>
+            
+            <div class="question-text" id="question-box">Loading question...</div>
+            
+            <ul class="options-list" id="options-box">
+                </ul>
+            
+            <button id="btn-next" onclick="submitAnswer()">Submit Answer</button>
+        </div>
+
+        <div id="screen-result" class="screen">
+            <div class="feedback-pop" id="final-verdict"></div>
+            
+            <div class="scorecard" id="printable-scorecard">
+                <h3>OFFICIAL SCORECARD</h3>
+                <div class="score-big" id="score-display">0 / 5</div>
+                <div class="meta-grid">
+                    <div><strong>Candidate:</strong> <span id="res-name"></span></div>
+                    <div><strong>Date:</strong> <span id="res-date"></span></div>
+                    <div><strong>Time Taken:</strong> <span id="res-time"></span></div>
+                    <div><strong>Status:</strong> GPAT Evaluation Complete</div>
+                </div>
+            </div>
+
+            <button style="margin-bottom: 20px; background: #475569;" onclick="window.print()">🖨️ Print / Save Scorecard PDF</button>
+
+            <h3>Detailed Performance Breakdown & Justifications</h3>
+            <div class="review-section" id="review-box">
+                </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 30 JON-LEVEL GPAT PHARMACOLOGY QUESTION BANK ---
+        const questionBank = [
+            {
+                q: "A patient experiencing an acute hypertensive crisis is administered an agent that selectively blocks post-synaptic alpha-1 receptors without affecting alpha-2 receptors. Which of the following drugs fits this description?",
+                options: ["Prazosin", "Phentolamine", "Phenoxybenzamine", "Yohimbine"],
+                answer: "Prazosin",
+                exp: "Prazosin is a highly selective alpha-1 adrenergic antagonist. Phenoxybenzamine (irreversible) and phentolamine (reversible) are non-selective blocking both alpha-1 and alpha-2, while yohimbine is alpha-2 selective."
+            },
+            {
+                q: "Which of the following antiepileptic agents exerts its primary action by irreversibly inhibiting the enzyme GABA transaminase (GABA-T)?",
+                options: ["Vigabatrin", "Tiagabine", "Phenytoin", "Topiramate"],
+                answer: "Vigabatrin",
+                exp: "Vigabatrin is structurally related to GABA and irreversibly inhibits GABA transaminase, the enzyme responsible for breaking down GABA, thereby increasing its concentrations in synaptic clefts."
+            },
+            {
+                q: "Co-administration of non-steroidal anti-inflammatory drugs (NSAIDs) with loop diuretics like Furosemide often results in blunted diuretic efficacy. What is the mechanism behind this interaction?",
+                options: ["Inhibition of renal prostaglandin synthesis", "Direct competition at the organic anion transporter (OAT)", "Induction of hepatic CYP3A4 enzymes", "Increased plasma protein binding displacement"],
+                answer: "Inhibition of renal prostaglandin synthesis",
+                exp: "NSAIDs inhibit COX enzymes, lowering renal synthesis of PGE2 and PGI2. These prostaglandins normally maintain renal blood flow and complement loop diuretics. Lack of prostaglandins causes vasoconstriction and blunts diuresis."
+            },
+            {
+                q: "A patient with narrow-angle glaucoma needs pupillary constriction. Administration of a direct-acting cholinomimetic is preferred over an irreversible acetylcholinesterase inhibitor because the latter can cause:",
+                options: ["Cataracts and retinal detachment with chronic use", "Systemic severe hypotension", "Paradoxical mydriasis", "Permanent analytical paralysis of the ciliary muscle"],
+                answer: "Cataracts and retinal detachment with chronic use",
+                exp: "Long-acting, irreversible AChE inhibitors (like ecothiopate) are associated with systemic risk and localized ocular toxicities like lens opacities (cataracts) and retinal detachments upon prolonged therapy."
+            },
+            {
+                q: "Which beta-blocker also possesses selective alpha-1 receptor antagonistic activity along with antioxidant configurations, making it useful in congestive heart failure?",
+                options: ["Carvedilol", "Metoprolol", "Atenolol", "Propranolol"],
+                answer: "Carvedilol",
+                exp: "Carvedilol is a non-selective beta blocker that also blocks alpha-1 receptors, providing additional vasodilation. It also displays free radical scavenging properties beneficial in heart failure."
+            },
+            {
+                q: "Which molecular mechanism explains why sublingual Nitroglycerin exhibits an extremely rapid onset of action compared to oral formulations?",
+                options: ["Avoidance of first-pass hepatic metabolism", "Rapid ionization in alkaline saliva", "Selective binding to vascular smooth muscle caveolae", "Direct transport via the thoracic lymph duct"],
+                answer: "Avoidance of first-pass hepatic metabolism",
+                exp: "Nitroglycerin has an absolute oral bioavailability of <1% due to massive hepatic organic nitrate reductase (first-pass clearance). Sublingual delivery bypasses the portal system into systemic veins directly."
+            },
+            {
+                q: "A patient stabilizes tonic-clonic seizures via Phenytoin therapy. During lab profiling, zero-order elimination kinetics are observed. This implies that:",
+                options: ["The rate of drug elimination is constant regardless of plasma concentration", "A constant fraction of the drug is eliminated per unit time", "Clearance increases proportionally with escalating doses", "The half-life decreases as the plasma concentration is elevated"],
+                answer: "The rate of drug elimination is constant regardless of plasma concentration",
+                exp: "Zero-order kinetics occurs when drug-metabolizing enzymes become fully saturated. The absolute amount (not fraction) of drug eliminated per hour stays constant."
+            },
+            {
+                q: "Which statement perfectly outlines the biochemical pathway of low-dose Aspirin (75–150 mg/day) in achieving cardioprotection?",
+                options: ["Irreversible acetylation of platelet COX-1 suppressing Thromboxane A2", "Reversible blockade of endothelial COX-2 reducing Prostacyclin", "Direct competitive antagonism of Glycoprotein IIb/IIIa receptors", "Inhibition of phosphodiesterase causing structural amplification of cAMP"],
+                answer: "Irreversible acetylation of platelet COX-1 suppressing Thromboxane A2",
+                exp: "Low-dose aspirin selectively and irreversibly acetylates serine residues of platelet COX-1. Because platelets lack nuclei, they cannot synthesize new enzymes, suppressing TXA2 for their lifespan (7-10 days)."
+            },
+            {
+                q: "An overdose of Bethanechol results in severe toxidrome characterized by diaphoresis, salivation, miosis, and bronchospasm. The definitive antidote required to reverse these signs is:",
+                options: ["Atropine sulfate", "Physostigmine", "Pralidoxime", "Neostigmine"],
+                answer: "Atropine sulfate",
+                exp: "Bethanechol is a pure muscarinic agonist. Muscarinic toxicities are competitively and explicitly counteracted by the tertiary amine muscarinic antagonist, Atropine."
+            },
+            {
+                q: "Which calcium channel blocker possesses preferential affinity for vascular smooth muscles over myocardial tissues, causing reflex tachycardia rather than bradycardia?",
+                options: ["Amlodipine", "Verapamil", "Diltiazem", "Gallopamil"],
+                answer: "Amlodipine",
+                exp: "Dihydropyridines like Amlodipine block L-type calcium channels selectively in vascular beds, causing vasodilation and potential baroreceptor-mediated reflex tachycardia. Verapamil/Diltiazem act heavily on the myocardium."
+            },
+            {
+                q: "The selective COX-2 inhibitor Celecoxib should be cautiously used or avoided in patients with a history of cardiovascular disease because it:",
+                options: ["Suppresses prostacyclin (PGI2) without altering platelet thromboxane A2", "Directly stimulates platelet aggregation profiles", "Causes profound peripheral vasoconstriction by alpha-1 activation", "Enhances lipid peroxidation within atheromatous plaques"],
+                answer: "Suppresses prostacyclin (PGI2) without altering platelet thromboxane A2",
+                exp: "COX-2 is responsible for synthesizing systemic endothelial Prostacyclin (PGI2), a vasodilator and anti-aggregatory autacoid. Inhibiting COX-2 without blocking platelet COX-1 (TXA2) tips the balance toward thrombosis."
+            },
+            {
+                q: "Which mechanism explains the therapeutic effects of Sodium Valproate across multiple seizure variants?",
+                options: ["Prolongs Na+ channel inactivation, blocks T-type Ca2+ channels, and inhibits GABA degradation", "Blocks NMDA receptors exclusively while upregulating acetylcholinesterase", "Opens chloride channels directly via a unique steroid binding locus", "Inhibits synaptic vesicle protein SV2A selectively"],
+                answer: "Prolongs Na+ channel inactivation, blocks T-type Ca2+ channels, and inhibits GABA degradation",
+                exp: "Valproic acid has a broad mechanism of action: it slows recovery of voltage-gated sodium channels, diminishes low-threshold T-type calcium currents in thalamic neurons, and blocks GABA transaminase to enhance GABA levels."
+            },
+            {
+                q: "During digitalis toxicity, administration of which class of antiarrhythmics is favored due to its ability to suppress digitalis-induced ventricular automaticity without slowing AV conduction?",
+                options: ["Class Ib (e.g., Lidocaine)", "Class Ia (e.g., Quinidine)", "Class Ic (e.g., Flecainide)", "Class III (e.g., Amiodarone)"],
+                answer: "Class Ib (e.g., Lidocaine)",
+                exp: "Lidocaine or Phenytoin (Class Ib) are preferred for digoxin-induced ventricular arrhythmias. They suppress ectopic ventricular pacemakers without worsening AV nodal block."
+            },
+            {
+                q: "Acetylcholinesterase reactivators like Pralidoxime (2-PAM) fail to show efficacy if administered late after organophosphate poisoning due to a chemical event called:",
+                options: ["Enzyme aging", "Enzyme down-regulation", "Tachyphylaxis", "Substrate exhaustion"],
+                answer: "Enzyme aging",
+                exp: "'Aging' involves the loss of an alkyl group from the phosphorylated acetylcholinesterase complex over hours. Once aged, the bond becomes extremely stable and resistant to reactivators like oximes."
+            },
+            {
+                q: "Which beta-adrenergic antagonist has an extremely short elimination half-life of roughly 9 minutes because it is rapidly metabolized by esterases inside red blood cells?",
+                options: ["Esmolol", "Nadolol", "Timolol", "Pindolol"],
+                answer: "Esmolol",
+                exp: "Esmolol is an ultra-short-acting beta-1 selective blocker. It contains an ester linkage susceptible to rapid hydrolysis by red blood cell esterases, making it ideal for intraoperative or emergency use."
+            },
+            {
+                q: "What is the critical molecular action of Digoxin on cardiac myocytes that accounts for its positive inotropic effect?",
+                options: ["Inhibition of Na+/K+ ATPase, leading to an accumulation of intracellular Ca2+ via the Na+/Ca2+ exchanger", "Activation of beta-1 adrenoceptors causing adenylate cyclase induction", "Direct open-state stabilization of ryanodine receptors on the sarcoplasmic reticulum", "Blockade of phosphodiesterase-3 pathways inside systemic artieries"],
+                answer: "Inhibition of Na+/K+ ATPase, leading to an accumulation of intracellular Ca2+ via the Na+/Ca2+ exchanger",
+                exp: "By blocking the Na+/K+ ATPase pump, intracellular Na+ increases. This reduces the driving force for the Na+/Ca2+ exchanger (NCX), decreasing Ca2+ efflux and raising intracellular calcium for stronger contractions."
+            },
+            {
+                q: "Which dangerous adverse effect is most closely associated with the administration of Carbamazepine, necessitating periodic complete blood counts?",
+                options: ["Aplastic anemia and agranulocytosis", "Gingival hyperplasia", "Pulmonary fibrosis", "Gray baby syndrome"],
+                answer: "Aplastic anemia and agranulocytosis",
+                exp: "Carbamazepine can cause severe idiosyncratic hematologic toxicities, including transient or persistent leukopenia, agranulocytosis, and aplastic anemia."
+            },
+            {
+                q: "The co-administration of an ACE inhibitor (e.g., Enalapril) with a potassium-sparing diuretic (e.g., Spironolactone) demands strict monitoring primarily due to the risk of:",
+                options: ["Severe hyperkalemia", "Profound hypouremia", "Hypertensive encephalopathy", "Synergistic ototoxicity"],
+                answer: "Severe hyperkalemia",
+                exp: "ACE inhibitors reduce Angiotensin II, which lowers Aldosterone secretion, causing potassium retention. Adding a potassium-sparing diuretic like Spironolactone compounds this effect, leading to dangerous hyperkalemia."
+            },
+            {
+                q: "Which drug is a competitive antagonist at muscarinic receptors and is delivered via inhalation for maintenance therapy in COPD due to its quaternary structure preventing systemic absorption?",
+                options: ["Ipratropium bromide", "Pirenzepine", "Pilcarpine", "Scopolamine"],
+                answer: "Ipratropium bromide",
+                exp: "Ipratropium and Tiotropium are quaternary ammonium compounds. Being highly polar, they do not easily cross mucous membranes into the systemic circulation when inhaled, minimizing systemic anticholinergic side effects."
+            },
+            {
+                q: "A patient on Clonidine therapy suddenly stops taking their medication. They present with severe tachycardia, tremors, headache, and sweating. This phenomenon is driven by:",
+                options: ["Rebound sympathetic overactivity due to down-regulated alpha-2 receptors", "Acute withdrawal of parasympathetic vagal tones", "Sudden induction of vascular monoamine oxidases", "Up-regulation of M2 cholinoreceptors"],
+                answer: "Rebound sympathetic overactivity due to down-regulated alpha-2 receptors",
+                exp: "Clonidine is a centrally acting alpha-2 agonist that reduces sympathetic output. Abrupt withdrawal causes a rebound surge of catecholamines because central alpha-2 feedback pathways are desensitized."
+            },
+            {
+                q: "Which agent is a selective blocker of the hyperpolarization-activated cyclic nucleotide-gated (HCN) channels in the sinoatrial node, slowing heart rate without modifying myocardial contractility?",
+                options: ["Ivabradine", "Ranolazine", "Adenosine", "Amiodarone"],
+                answer: "Ivabradine",
+                exp: "Ivabradine slows the SA node firing rate by selectively inhibiting the 'funny' current ($I_f$) through HCN channels, dropping heart rate without negative inotropic actions."
+            },
+            {
+                q: "Which mechanism explains why Ethosuximide is uniquely effective against absence (petit mal) seizures but ineffective against tonic-clonic seizures?",
+                options: ["Selective blockade of T-type Ca2+ currents in thalamic relay neurons", "Inhibition of high-frequency repetitive firing via voltage-gated Na+ channels", "Allosteric modulation of GABA-A receptor assemblies", "Antagonism of AMPA-type glutamate receptor structures"],
+                answer: "Selective blockade of T-type Ca2+ currents in thalamic relay neurons",
+                exp: "Absence seizures originate from oscillatory bursts in thalamocortical pathways generated by low-threshold T-type calcium channels. Ethosuximide selectively blocks these channels."
+            },
+            {
+                q: "Acetaminophen (Paracetamol) causes hepatotoxicity during intentional or accidental overdoses due to the accumulation of which reactive electrophilic metabolite?",
+                options: ["N-acetyl-p-benzoquinone imine (NAPQI)", "N-acetyl-para-aminophenol glucuronide", "Acetaldehyde adducts", "Salicyluric acid radicals"],
+                answer: "N-acetyl-p-benzoquinone imine (NAPQI)",
+                exp: "At therapeutic doses, NAPQI is conjugated by cellular glutathione. In an overdose, glutathione stores are depleted, and free NAPQI binds covalently to hepatic macromolecular proteins, causing centrilobular necrosis."
+            },
+            {
+                q: "Pilocarine reduces intraocular pressure primarily by which architectural adjustment in the eye?",
+                options: ["Contracting the ciliary muscle, opening the trabecular meshwork to boost aqueous outflow", "Constricting ciliary body vasculature to lower ultrafiltration rates", "Relaxing the iris sphincter muscle to clear the canal of Schlemm", "Inhibiting active secretion profiles within structural epithelium cells"],
+                answer: "Contracting the ciliary muscle, opening the trabecular meshwork to boost aqueous outflow",
+                exp: "Pilocarpine stimulates M3 receptors on the ciliary muscle. Contraction pulls the scleral spur and opens the spaces within the trabecular meshwork, facilitating the drainage of aqueous humor."
+            },
+            {
+                q: "Which beta-blocker displays intrinsic sympathomimetic activity (ISA), acting as a partial agonist and causing less resting bradycardia than standard beta-blockers?",
+                options: ["Pindolol", "Metoprolol", "Timolol", "Propranolol"],
+                answer: "Pindolol",
+                exp: "Pindolol and Acebutolol are partial beta-agonists with intrinsic sympathomimetic activity (ISA). They stimulate receptors mildly at rest, avoiding severe bradycardia, while blocking stronger endogenous catecholamine stimulation."
+            },
+            {
+                q: "Which adverse effect of Minoxidil limits its oral deployment for refractory hypertension unless paired with loop diuretics and beta-blockers?",
+                options: ["Severe fluid retention and hypertrichosis", "Oliguria and severe gynaecomastia", "Dry cough and angioedema", "Lupus-like syndrome"],
+                answer: "Severe fluid retention and hypertrichosis",
+                exp: "Minoxidil is an arteriolar vasodilator that opens ATP-sensitive K+ channels. The drop in blood pressure activates the RAAS axis, causing severe salt and water retention, along with hypertrichosis (excessive hair growth)."
+            },
+            {
+                q: "What is the primary action of the antiepileptic drug Levetiracetam?",
+                options: ["Binding to synaptic vesicle protein SV2A to modulate neurotransmitter release", "Inhibiting high-affinity cellular GABA reuptake mechanisms", "Directly opening potassium KCNQ channels", "Antagonizing glycine co-activation configurations at NMDA receptors"],
+                answer: "Binding to synaptic vesicle protein SV2A to modulate neurotransmitter release",
+                exp: "Levetiracetam binds selectively to the synaptic vesicle integral protein SV2A, altering vesicle fusion and reducing the release of excitatory neurotransmitters like glutamate."
+            },
+            {
+                q: "Which classic toxic side effect of Indomethacin sets it apart from more commonly tolerated NSAIDs like Ibuprofen?",
+                options: ["Severe frontal headaches and central nervous system disturbances", "Irreversible macular degeneration", "Acute pancreatitis", "Spontaneous tendon rupture"],
+                answer: "Severe frontal headaches and central nervous system disturbances",
+                exp: "Indomethacin causes a high incidence of central nervous system side effects, most notably a severe frontal headache, dizziness, or confusion, in up to 25–50% of patients."
+            },
+            {
+                q: "Which direct cholinomimetic alkaloid is used to treat dry mouth (xerostomia) associated with Sjögren's syndrome due to its ability to stimulate salivary flow?",
+                options: ["Cevimeline", "Nicotine", "Edrophonium", "Lobeline"],
+                answer: "Cevimeline",
+                exp: "Cevimeline is a direct-acting muscarinic agonist with preferential affinity for M1 and M3 receptors on lacrimal and salivary glands, making it useful for xerostomia in Sjögren's syndrome."
+            },
+            {
+                q: "The therapeutic benefit of organic nitrates in treating variant (Prinzmetal's) angina relies heavily on their ability to:",
+                options: ["Directly relax epicardial coronary artery spasms via nitric oxide release", "Block L-type calcium channels inside myocardial pacing zones", "Lower heart rate to extend coronary diastolic filling times", "Inhibit thromboxane A2 inside coronary capillary networks"],
+                answer: "Directly relax epicardial coronary artery spasms via nitric oxide release",
+                exp: "Prinzmetal's angina involves transient vasospasms of epicardial vessels. Nitrates break down into active nitric oxide, stimulating guanylyl cyclase to increase cGMP and directly relax coronary smooth muscle."
+            }
+        ];
+
+        // --- GLOBAL QUIZ STATE CONFIGURATION ---
+        let selectedQuestions = [];
+        let currentQuestionIdx = 0;
+        let score = 0;
+        let timerInterval = null;
+        let secondsLeft = 300; // 5 Minutes
+        let studentName = "";
+        let answersLog = []; // Stores objects: { question, selected, correct, status, explanation }
+        let startTime = null;
+
+        // --- CORE ALGORITHMIC LOGIC ---
+
+        // Fisher-Yates Shuffling Algorithm
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function startQuiz() {
+            const nameInput = document.getElementById('student-name').value.trim();
+            if (!nameInput) {
+                alert("Please enter your name to authenticate the exam terminal.");
+                return;
+            }
+            studentName = nameInput;
+            startTime = new Date();
+
+            // 1. Select 5 unique random questions from the 30-question bank
+            let poolCopy = [...questionBank];
+            shuffleArray(poolCopy);
+            selectedQuestions = poolCopy.slice(0, 5);
+
+            // 2. Clear state and switch screen
+            currentQuestionIdx = 0;
+            score = 0;
+            answersLog = [];
+            
+            document.getElementById('screen-start').classList.remove('active');
+            document.getElementById('screen-quiz').classList.add('active');
+
+            // 3. Kickstart Systems
+            startTimer();
+            loadQuestion();
+        }
+
+        function startTimer() {
+            secondsLeft = 300;
+            updateTimerDisplay();
+            timerInterval = setInterval(() => {
+                secondsLeft--;
+                updateTimerDisplay();
+                if (secondsLeft <= 0) {
+                    clearInterval(timerInterval);
+                    forceAutoSubmit();
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const mins = Math.floor(secondsLeft / 60);
+            const secs = secondsLeft % 60;
+            document.getElementById('timer-display').innerText = `⏱️ ${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        function loadQuestion() {
+            const currentQ = selectedQuestions[currentQuestionIdx];
+            document.getElementById('progress-text').innerText = `Question ${currentQuestionIdx + 1} of 5`;
+            document.getElementById('question-box').innerText = currentQ.q;
+
+            // Generate option set, tracking original values alongside shuffled order
+            let options = [...currentQ.options];
+            shuffleArray(options);
+
+            const optionsBox = document.getElementById('options-box');
+            optionsBox.innerHTML = "";
+
+            options.forEach((optText) => {
+                const li = document.createElement('li');
+                li.className = "option-item";
+                li.innerText = optText;
+                li.onclick = () => selectOption(li);
+                optionsBox.appendChild(li);
+            });
+
+            // Reset "Next" button design state
+            const btnNext = document.getElementById('btn-next');
+            btnNext.innerText = currentQuestionIdx === 4 ? "Submit Final Exam" : "Submit Answer";
+            btnNext.disabled = false;
+        }
+
+        function selectOption(element) {
+            // Deselect existing items within this current question scope
+            const items = document.querySelectorAll('.option-item');
+            items.forEach(i => i.classList.remove('selected'));
+            element.classList.add('selected');
+        }
+
+        function submitAnswer() {
+            const selectedItem = document.querySelector('.option-item.selected');
+            if (!selectedItem) {
+                alert("Please select an option before advancing.");
+                return;
+            }
+
+            const currentQ = selectedQuestions[currentQuestionIdx];
+            const chosenAnswer = selectedItem.innerText;
+            const isCorrect = (chosenAnswer === currentQ.answer);
+
+            // Real-time evaluation math calculation
+            if (isCorrect) {
+                score += 1;
+                answersLog.push({
+                    q: currentQ.q,
+                    chosen: chosenAnswer,
+                    correct: currentQ.answer,
+                    status: "correct",
+                    emoji: "😊 Excellent!",
+                    exp: currentQ.exp
+                });
+            } else {
+                score -= 1;
+                answersLog.push({
+                    q: currentQ.q,
+                    chosen: chosenAnswer,
+                    correct: currentQ.answer,
+                    status: "wrong",
+                    emoji: "😢 Incorrect",
+                    exp: currentQ.exp
+                });
+            }
+
+            // Lock step advancement logic
+            currentQuestionIdx++;
+            if (currentQuestionIdx < 5) {
+                loadQuestion();
+            } else {
+                completeQuiz();
+            }
+        }
+
+        function forceAutoSubmit() {
+            alert("Time has elapsed! Calculating current score evaluations.");
+            // Autofill uncompleted iterations as incorrect questions
+            while (currentQuestionIdx < 5) {
+                const currentQ = selectedQuestions[currentQuestionIdx];
+                score -= 1;
+                answersLog.push({
+                    q: currentQ.q,
+                    chosen: "NO ANSWER SUBMITTED (TIMEOUT)",
+                    correct: currentQ.answer,
+                    status: "wrong",
+                    emoji: "😢 Timeout",
+                    exp: currentQ.exp
+                });
+                currentQuestionIdx++;
+            }
+            completeQuiz();
+        }
+
+        function completeQuiz() {
+            clearInterval(timerInterval);
+            const endTime = new Date();
+            const timeDiff = Math.abs(endTime - startTime);
+            const minutesUsed = Math.floor(timeDiff / 60000);
+            const secondsUsed = Math.floor((timeDiff % 60000) / 1000);
+
+            // Hide Active Quiz Window, Activate Results Module
+            document.getElementById('screen-quiz').classList.remove('active');
+            document.getElementById('screen-result').classList.add('active');
+
+            // Render Final Scores Metric UI elements
+            document.getElementById('score-display').innerText = `${score} / 5`;
+            document.getElementById('res-name').innerText = studentName;
+            document.getElementById('res-date').innerText = new Date().toLocaleDateString();
+            document.getElementById('res-time').innerText = `${minutesUsed}m ${secondsUsed}s`;
+
+            // Verdict Header Formatting
+            const verdictBox = document.getElementById('final-verdict');
+            if (score >= 4) {
+                verdictBox.innerHTML = "<span style='color:var(--correct)'>🌟 Outstanding! Excellent GPAT Readiness!</span>";
+            } else if (score >= 2) {
+                verdictBox.innerHTML = "<span style='color:var(--primary)'>👍 Solid Attempt! Keep Polishing Concepts.</span>";
+            } else {
+                verdictBox.innerHTML = "<span style='color:var(--wrong)'>📚 Review Needed! Strengthen Core Principles.</span>";
+            }
+
+            // Build Dynamic Post-Exam Analytical Breakdown
+            const reviewBox = document.getElementById('review-box');
+            reviewBox.innerHTML = "";
+
+            answersLog.forEach((log, index) => {
+                const card = document.createElement('div');
+                card.className = "review-card";
+                
+                const badgeClass = log.status === "correct" ? "correct" : "wrong";
+                
+                card.innerHTML = `
+                    <div><strong>Question ${index + 1}</strong></div>
+                    <span class="status-badge ${badgeClass}">${log.emoji}</span>
+                    <h4>${log.q}</h4>
+                    <div style="margin: 4px 0;"><strong>Your Selection:</strong> <span style="color:${log.status === 'correct' ? 'var(--correct)' : 'var(--wrong)'}">${log.chosen}</span></div>
+                    ${log.status === 'wrong' ? `<div style="margin: 4px 0;"><strong>Correct Answer:</strong> <span style="color:var(--correct)">${log.correct}</span></div>` : ''}
+                    <div class="explanation">
+                        <strong>Justification:</strong> ${log.exp}
+                    </div>
+                `;
+                reviewBox.appendChild(card);
+            });
+        }
+    </script>
+</body>
+</html>
